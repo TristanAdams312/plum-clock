@@ -40,12 +40,13 @@ button{border:0;background:var(--line);padding:8px 16px}button.main{background:v
   <label>Minutes on the train<input type="number" inputmode="numeric" min="0" max="180" id="s-trainRide" data-n></label><label>Minutes from train to your desk<input type="number" inputmode="numeric" min="0" max="60" id="s-walkEnd" data-n></label></div>
   <label>Be at work by<input type="time" id="s-arriveBy"></label><p class="note" style="margin:0">Show the commute on</p><div id="workdays"></div></section>
 <section id="dinner"><h2>Dinner this week</h2><p class="note">Add a prep note and the TV shows it at the right time. Thaw meat in the fridge, not on the counter.</p><div id="dinners"></div></section>
-<section id="list"><h2>Before you leave</h2><div id="tasks"></div><button class="main" id="task-add">Add to the list</button></section>
+<section id="list"><h2>Before you leave</h2><p class="note">The TV shows up to 10 at a time.</p><div id="tasks"></div><button class="main" id="task-add">Add to the list</button></section>
 <section id="day"><h2>Weather and calendar</h2><p id="place-now"></p>
   <div class="row"><input id="place-q" placeholder="ZIP code or city" style="flex:1;width:auto;margin:0" autocomplete="postal-code"><button id="place-find">Find</button></div><div id="place-hits" class="hits" style="margin:10px 0"></div>
   <label>Temperature<select id="s-units"><option value="fahrenheit">Fahrenheit</option><option value="celsius">Celsius</option></select></label>
   <label>Calendar links, one per line<textarea id="s-cal" rows="3" autocapitalize="off" spellcheck="false" placeholder="webcal://"></textarea></label>
   <p class="note">On your iPhone: Calendar, Calendars, the info button beside a calendar, Public Calendar, Share Link, Copy. Anyone who has that link can read that calendar.</p><button id="cal-test">Check calendar</button> <span id="cal-msg"></span>
+  <label style="margin-top:16px">Hockey team<select id="s-team"></select></label>
   <p class="note" style="margin-top:16px">Weather by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></p></section>
 <section id="words"><h2>Words on the screen</h2><div id="word-list"></div></section>
 <section id="paste"><h2>Paste a setup from Claude</h2><p class="note">Ask Claude for a change, copy what it gives you, and paste it here.</p><textarea id="paste-text" rows="4" aria-label="Setup text" autocapitalize="off" spellcheck="false"></textarea><button class="main" id="paste-go" style="margin-top:8px">Use this setup</button> <span id="paste-msg"></span></section>
@@ -63,6 +64,7 @@ const LOOKS={Charcoal:['#1d1f22','#f5f5f3','#9fd0f5','#ffffff'],Plum:['#271029',
 const WORDS={go:'Commute heading',leave:'List heading',dinner:'Dinner heading',umbrella:'When it rains',boots:'Heavy rain or snow',warm:'When it is cold',hot:'When it is hot',clear:'Mild and dry day'};
 const chips=d=>`<div class="days">${DAYS.map((n,i)=>`<button data-day="${i}" aria-pressed="${d.includes(i)}">${n}</button>`).join('')}</div>`;
 
+$('s-team').innerHTML='<option value="">None</option>'+Object.entries(TEAMS).map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
 function fill(){
   const s=S();
   for(const e of document.querySelectorAll('[id^="s-"]')){const v=s[e.id.slice(2)];if(document.activeElement!==e)e.value=v===true?'1':v===false?'':v}

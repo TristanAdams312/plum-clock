@@ -25,18 +25,23 @@ button{font:inherit;color:inherit;border:0;border-radius:10px;background:var(--l
 @keyframes turn{to{transform:rotate(360deg)}}
 .drift{animation:drift 7s ease-in-out infinite alternate}.slow{animation-duration:11s;animation-direction:alternate-reverse}
 .drop{animation:fall 1.5s linear infinite}.flake{animation-duration:3.6s}.rays{animation:turn 60s linear infinite;transform-origin:62px 50px}
-@media(prefers-reduced-motion:reduce){.drift,.drop,.rays{animation:none}}
+/* no commute showing: use the space */
+.right.roomy{gap:26px;padding-block:28px}.roomy h2{font-size:18px}.roomy .task{font-size:21px;min-height:38px}.roomy .task i{width:21px;height:21px}.roomy .low{gap:22px}.roomy .ev{font-size:19px;grid-template-columns:80px minmax(0,1fr);line-height:1.45}.roomy #dinner{margin-top:18px}.roomy #dinner p,.roomy #games p{font-size:21px;line-height:1.4}.roomy #games .when{font-size:25px}.roomy #games .later{font-size:18px}
+@media(prefers-reduced-motion:reduce){.drift,.drop,.rays,#games i{animation:none}}
 .foot{display:flex;gap:8px;align-items:center}.foot button{flex:none;font-size:16px;padding:6px 12px;white-space:nowrap}#next{margin-left:auto;font-size:16px;color:var(--soft);text-align:right}
-.right{background:var(--deep);padding:22px 28px;display:flex;flex-direction:column;gap:14px;overflow:hidden}
-.right section{flex:none}#tasks{flex:1 1 auto;overflow:hidden}
+.right{background:var(--deep);padding:20px 26px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.right>*{flex:none}.low{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:16px}#dinner{margin-top:8px}.low.solo{grid-template-columns:minmax(0,1fr)}
+#tasks div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 14px}.tight #soon{display:none}.right.tight{gap:8px;padding-block:16px}.tight #go .lead{font-size:36px}.tight #dinner{margin-top:4px}.tight .task{min-height:25px}
 h2{font-size:16px;color:var(--soft);margin-bottom:3px}
 #go .lead{font-size:40px;line-height:1.1}#go .lead{color:var(--ink)}#go .lead.late{color:var(--hot)}
 .trip{display:flex;align-items:baseline;gap:8px;font-size:20px;margin-top:4px;white-space:nowrap}
 .trip b{font-weight:500}.trip .arrow{color:var(--soft)}.trip span{color:var(--soft);font-size:18px;overflow:hidden;text-overflow:ellipsis}.trip .late{color:var(--hot)}
-.ev{display:grid;grid-template-columns:92px minmax(0,1fr);font-size:20px}.ev span{color:var(--soft)}.ev b{font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.past{opacity:.5}
-#dinner p{font-size:20px}#dinner .do{color:var(--hot)}
-.task{display:flex;width:100%;align-items:center;gap:12px;background:none;text-align:left;font-size:20px;padding:3px 6px;min-height:36px}
-.task i{flex:none;width:22px;height:22px;border:3px solid var(--soft);border-radius:50%}.task.on{color:var(--soft)}.task.on i{background:var(--hot);border-color:var(--hot)}
+.ev{display:grid;grid-template-columns:76px minmax(0,1fr);font-size:18px}.ev span{color:var(--soft)}.ev b{font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.past{opacity:.5}
+#dinner p{font-size:18px;line-height:1.2}
+#games{border-left:3px solid var(--line);padding-left:16px}#games p{font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#games .when{font-size:22px;line-height:1.2}#games .on{color:var(--hot)}#games .later{font-size:16px;color:var(--soft)}
+@keyframes pulse{50%{opacity:.25}}#games i{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--hot);margin-right:8px;animation:pulse 1.6s ease-in-out infinite}#dinner .do{color:var(--hot)}
+.task{display:flex;width:100%;align-items:center;gap:9px;background:none;text-align:left;font-size:17px;line-height:1.1;padding:2px 4px;min-height:27px}.task span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.task i{flex:none;width:17px;height:17px;border:2.5px solid var(--soft);border-radius:50%}.task.on{color:var(--soft)}.task.on i{background:var(--hot);border-color:var(--hot)}
 #night,#ring,#setup{position:fixed;inset:0;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;text-align:center}
 #night{background:#000;color:var(--night)}#night .big{font-size:250px}#night p{font-size:24px}
 #ring{background:var(--hot);color:var(--onhot)}#ring .big{font-size:220px}#ring p{font-size:34px}
@@ -50,7 +55,7 @@ h2{font-size:16px;color:var(--soft);margin-bottom:3px}
     <div id="weather"></div>
     <div class="foot"><button id="b-setup">Phone setup</button><button id="b-night">Night view</button><button id="b-test">Test alarm</button><span id="next"></span></div>
   </div>
-  <div class="right"><section id="go"></section><section id="sched"></section><section id="dinner"></section><section id="tasks"></section></div>
+  <div class="right"><section id="go"></section><section id="tasks"></section><div class="low"><div><section id="sched"></section><section id="dinner"></section></div><section id="games"></section></div></div>
 </main>
 <div id="night" hidden><div id="nclock" class="big"></div><p id="nnext"></p></div>
 <div id="ring" hidden><div id="rclock" class="big"></div><p id="rlabel"></p><div><button id="b-snooze">Snooze 9 min</button> <button id="b-stop">Stop</button></div></div>
@@ -59,7 +64,7 @@ h2{font-size:16px;color:var(--soft);margin-bottom:3px}
 <script>
 {
 const shell=(f,...a)=>{try{window.Shell?.[f](...a)}catch{}};
-const feed={weather:{},cal:{},bus:{},train:{}};  /* each: v value, at when loaded, err, busy, tried */
+const feed={weather:{},cal:{},bus:{},train:{},games:{}};  /* each: v value, at when loaded, err, busy, tried */
 let touched=Date.now(),forced=false,ringing=null,ringFrom=0,beepAt=0,setup=false,mode='',kept=null,ctx=null,cfgKey='';
 
 /* ---- keeping information fresh ---- */
@@ -70,10 +75,11 @@ async function refresh(name,load,every){
   f.busy=false;draw();
 }
 function refreshAll(){
-  const s=S(),asleep=mode==='night',k=JSON.stringify([s.place,s.units,s.cal,s.busKey,s.bus,s.train,s.dir,s.lines]);
+  const s=S(),asleep=mode==='night',k=JSON.stringify([s.place,s.units,s.cal,s.busKey,s.bus,s.train,s.dir,s.lines,s.team]);
   if(k!==cfgKey){cfgKey=k;for(const n in feed)feed[n]={}}
   if(s.place)refresh('weather',loadWeather,feed.weather.err?12e4:asleep?36e5:9e5);
   if(s.cal)refresh('cal',loadCalendar,feed.cal.err?12e4:asleep?18e5:3e5);
+  if(s.team&&!asleep){const g=feed.games.v?.find(x=>x.live||!x.over&&Math.abs(x.t-Date.now())<9e5);refresh('games',loadGames,feed.games.err||g?12e4:18e5)}
   if(!asleep&&workday(new Date())){if(s.bus&&s.busKey)refresh('bus',loadBuses,3e4);if(s.train)refresh('train',loadTrains,3e4)}
 }
 const live=n=>feed[n].v&&Date.now()-feed[n].at<18e4?feed[n].v:null;   /* never show old arrival times as live */
@@ -102,7 +108,9 @@ function draw(){
   $('nnext').textContent=n?`${n[0].snooze>now?'Snoozed until':n[0].label||'Alarm'} ${fmtS(n[1])}`:'No alarm set';
   /* move a few pixels each minute */
   const m=now.getMinutes(),mv=`translate(${(m%7)*4-12}px,${(m%5)*4-8}px)`;$('nclock').style.transform=$('nnext').style.transform=mv;
-  drawWeather(now,s,eve);drawGo(now,s);drawSchedule(now,s,eve);drawDinner(now,eve);drawTasks(now);
+  drawWeather(now,s,eve);drawGo(now,s);drawSchedule(now,s,eve);drawDinner(now,eve);drawTasks(now);drawGames(now,s);
+  $('sched').parentNode.parentNode.classList.toggle('solo',$('games').hidden);
+  const R=document.querySelector('.right');R.classList.remove('tight');R.classList.toggle('roomy',$('go').hidden);if(R.scrollHeight>R.clientHeight)R.classList.add('tight');
 }
 /* the little weather picture */
 function scene(kind,code,dark){
@@ -137,7 +145,7 @@ function drawGo(now,s){
   h+=p.rows.map(r=>{const T=r.train?`<b>${esc(r.train.line)}</b> ${clock(r.train.t)}`:'',end=r.door?`<span class="${r.door>p.goal&&now<p.goal?'late':''}">in at ${clock(r.door)}</span>`:`<span>${esc(r.bus?.far||'')}</span>`;
     return`<div class="trip">${r.bus?`<b>${esc(r.bus.line.replace('-SBS',''))}</b> ${r.bus.t?`${mins(r.bus.t,now)} min`:'on the way'}${T?' <span class="arrow">then</span> ':''}`:''}${T}${end}</div>`}).join('');
   const soon=(trains||[]).filter(t=>t.t>now).slice(0,4);
-  if(s.bus&&trains)h+=`<div class="trip"><span>Next trains at ${esc(stationName(s.train+'N')||'the station')}: ${soon.length?soon.map(t=>mins(t.t,now)).join(', ')+' min':'none listed'}</span></div>`;
+  if(s.bus&&trains)h+=`<div class="trip" id="soon"><span>Next trains at ${esc(stationName(s.train+'N')||'the station')}: ${soon.length?soon.map(t=>mins(t.t,now)).join(', ')+' min':'none listed'}</span></div>`;
   if(s.bus&&buses&&!p.rows.length)h+='<p style="font-size:20px">No buses listed right now</p>';
   if(trouble.length)h+=`<p style="color:var(--soft)">${trouble.join('. ')}</p>`;
   html('go',h);
@@ -146,8 +154,8 @@ function drawSchedule(now,s,eve){
   const v=feed.cal.v,d=eve?plus(now,1):now,a=at(d,'00:00'),b=plus(a,1),title=eve?'Tomorrow':'Today';
   if(!s.cal){html('sched',`<h2>${title}</h2><p style="font-size:20px">Add your calendar on your phone</p>`);return}
   if(!v){html('sched',`<h2>${title}</h2><p style="font-size:20px">${feed.cal.err?'Your calendar is not available':'Getting your calendar'}</p>`);return}
-  const e=v.filter(x=>x.start<b&&(x.end>a||x.start>=a)),left=e.filter(x=>eve||x.allDay||x.end>now),show=left.slice(0,4);
-  html('sched',`<h2>${title}</h2>`+(show.map(x=>`<div class="ev"><span>${x.allDay?'All day':x.start<a?'Now':fmtS(x.start)}</span><b>${esc(x.title)}</b></div>`).join('')||`<p style="font-size:20px">${e.length?'Nothing else today':'Nothing planned'}</p>`)+(left.length>4?`<p style="color:var(--soft)">and ${left.length-4} more</p>`:''));
+  const e=v.filter(x=>x.start<b&&(x.end>a||x.start>=a)),left=e.filter(x=>eve||x.allDay||x.end>now),show=left.slice(0,3);
+  html('sched',`<h2>${title}</h2>`+(show.map(x=>`<div class="ev"><span>${x.allDay?'All day':x.start<a?'Now':fmtS(x.start)}</span><b>${esc(x.title)}</b></div>`).join('')||`<p style="font-size:20px">${e.length?'Nothing else today':'Nothing planned'}</p>`)+(left.length>3?`<p style="color:var(--soft)">and ${left.length-3} more</p>`:''));
 }
 function drawDinner(now,eve){
   const today=DB.data['dinner/'+ymd(now)],tom=DB.data['dinner/'+ymd(plus(now,1))];let h='';
@@ -157,8 +165,23 @@ function drawDinner(now,eve){
 }
 const doneToday=(t,now)=>t.done===ymd(now);
 function drawTasks(now){
-  const l=all('task').filter(t=>t.days?.length?t.days.includes(now.getDay()):!t.done||doneToday(t,now)).sort((a,b)=>doneToday(a,now)-doneToday(b,now)||a.made-b.made).slice(0,6);
-  html('tasks',l.length?`<h2>${esc(S().words.leave)}</h2>`+l.map(t=>`<button class="task ${doneToday(t,now)?'on':''}" id="t-${esc(t.id)}" data-id="${esc(t.id)}"><i></i>${esc(t.text)}</button>`).join(''):'');
+  const l=all('task').filter(t=>t.days?.length?t.days.includes(now.getDay()):!t.done||doneToday(t,now)).sort((a,b)=>doneToday(a,now)-doneToday(b,now)||a.made-b.made).slice(0,10);
+  html('tasks',l.length?`<h2>${esc(S().words.leave)}</h2><div>`+l.map(t=>`<button class="task ${doneToday(t,now)?'on':''}" id="t-${esc(t.id)}" data-id="${esc(t.id)}"><i></i><span>${esc(t.text)}</span></button>`).join('')+'</div>':'');$('tasks').hidden=!l.length;
+}
+
+function drawGames(now,s){
+  const v=feed.games.v;$('games').hidden=!s.team||!v&&!feed.games.err;if($('games').hidden)return;
+  const name=esc((TEAMS[s.team]||'').split(' ').slice(s.team==='CBJ'||s.team==='DET'||s.team==='TOR'||s.team==='VGK'?-2:-1).join(' '));
+  if(!v){html('games',`<h2>${name}</h2><p class="later">Schedule not available</p>`);return}
+  const day=g=>{const d=new Date(g.t);return ymd(d)===ymd(now)?d.getHours()>=17?'Tonight':'Today':ymd(d)===ymd(plus(now,1))?'Tomorrow':g.t-now<6*864e5?DAYS[d.getDay()]:d.toLocaleDateString('en-US',{month:'short',day:'numeric'})};
+  const time=g=>g.tbd?'time to come':fmtS(new Date(g.t)).replace(':00',''),opp=g=>(g.home?'vs ':'at ')+esc(g.them);
+  const last=v.filter(g=>g.over&&now-g.t<20*36e5).pop(),next=v.filter(g=>!g.over&&(g.live||g.t>now-3*36e5)),g=next[0];let h=`<h2>${name}</h2>`;
+  if(g?.live)h+=`<p class="when on"><i></i>Live, ${g.a??0} to ${g.b??0}</p><p>${opp(g)}</p>`+(g.tv?`<p class="later">On ${esc(g.tv)}</p>`:'');
+  else if(g)h+=`<p class="when ${ymd(new Date(g.t))===ymd(now)?'on':''}">${day(g)} ${time(g)}</p><p>${opp(g)}</p>`+(g.tv?`<p class="later">On ${esc(g.tv)}</p>`:'');
+  else h+='<p>No games scheduled</p>';
+  if(last)h+=`<p class="later">${ymd(new Date(last.t))===ymd(now)?'Final':'Last night'}: ${last.a>last.b?'won':'lost'} ${last.a}-${last.b} ${opp(last)}</p>`;
+  h+=next.slice(1,last?2:3).map(x=>`<p class="later">${day(x)}${x.t-now<6*864e5?' '+time(x):''} ${opp(x)}</p>`).join('');
+  html('games',h);
 }
 
 /* ---- once a second ---- */

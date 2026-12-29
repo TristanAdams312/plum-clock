@@ -12,7 +12,7 @@ const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
 /* ---- settings and lists, kept by the server on the TV ---- */
 const DEFAULTS={look:{bg:'#1d1f22',ink:'#f5f5f3',hot:'#9fd0f5',night:'#ffffff',dim:30},h24:false,nightFrom:'22:00',sunrise:15,morning:90,volume:50,
-  place:null,units:'fahrenheit',cal:'',busKey:'',bus:null,walk:5,ride:8,trainRide:10,walkEnd:5,arriveBy:'09:00',workdays:[1,2,3,4,5],train:null,dir:'N',lines:'',
+  place:null,units:'fahrenheit',cal:'',busKey:'',bus:null,walk:5,ride:8,trainRide:10,walkEnd:5,arriveBy:'09:00',workdays:[1,2,3,4,5],team:'NYI',train:null,dir:'N',lines:'',
   words:{go:'Getting to work',leave:'Before you leave',dinner:"Tonight's dinner",umbrella:'take an umbrella',boots:'wear boots',warm:'dress warm',hot:'keep it light',clear:'No umbrella needed today'}};
 const DB={rev:'',data:{}};
 const api=(path,params,opt)=>fetch('/api/'+path+'?'+new URLSearchParams({k:KEY,...params}),opt);
@@ -169,3 +169,16 @@ function plan(buses,trains,s,now){
   return{rows:rows.slice(i,i+3),best:pick>=0?rows[pick]:rows.find(r=>r.leave)||null,onTime:pick>=0,goal,about};
 }
 const mins=(t,now)=>Math.max(0,Math.floor((t-now)/6e4));
+
+/* ---- hockey: the NHL's own schedule ---- */
+const TEAMS={ANA:'Anaheim Ducks',BOS:'Boston Bruins',BUF:'Buffalo Sabres',CGY:'Calgary Flames',CAR:'Carolina Hurricanes',CHI:'Chicago Blackhawks',COL:'Colorado Avalanche',CBJ:'Columbus Blue Jackets',DAL:'Dallas Stars',DET:'Detroit Red Wings',EDM:'Edmonton Oilers',FLA:'Florida Panthers',LAK:'Los Angeles Kings',MIN:'Minnesota Wild',MTL:'Montreal Canadiens',NSH:'Nashville Predators',NJD:'New Jersey Devils',NYI:'New York Islanders',NYR:'New York Rangers',OTT:'Ottawa Senators',PHI:'Philadelphia Flyers',PIT:'Pittsburgh Penguins',SJS:'San Jose Sharks',SEA:'Seattle Kraken',STL:'St. Louis Blues',TBL:'Tampa Bay Lightning',TOR:'Toronto Maple Leafs',UTA:'Utah Mammoth',VAN:'Vancouver Canucks',VGK:'Vegas Golden Knights',WSH:'Washington Capitals',WPG:'Winnipeg Jets'};
+const nick=t=>t?.commonName?.default||(TEAMS[t?.abbrev]||t?.abbrev||'').split(' ').pop();
+function readGames(j,team){
+  return(j.games||[]).filter(g=>!['PPD','CNCL','SUSP'].includes(g.gameScheduleState)).map(g=>{
+    const home=g.homeTeam?.abbrev===team,us=home?g.homeTeam:g.awayTeam,them=home?g.awayTeam:g.homeTeam,st=g.gameState;
+    const tv=(g.tvBroadcasts||[]).find(b=>b.countryCode==='US'&&b.market===(home?'H':'A'))||(g.tvBroadcasts||[]).find(b=>b.countryCode==='US'&&b.market==='N');
+    return{t:+new Date(g.startTimeUTC),tbd:g.gameScheduleState==='TBD',home,them:nick(them),us:nick(us),a:us?.score,b:them?.score,live:st==='LIVE'||st==='CRIT',over:st==='FINAL'||st==='OFF',tv:tv?.network||''};
+  }).filter(g=>g.t).sort((x,y)=>x.t-y.t);
+}
+async function loadGames(){const s=S();if(!TEAMS[s.team])return null;
+  return readGames(await(await get('https://api-web.nhle.com/v1/club-schedule-season/'+s.team+'/now')).json(),s.team)}
