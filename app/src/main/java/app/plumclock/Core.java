@@ -37,7 +37,7 @@ public class Core {
     private static final int MAX_BODY = 64 * 1024, MAX_KEYS = 500, MAX_FETCH = 12 * 1024 * 1024;
     /** The only sites the app will fetch from. */
     private static final String[] HOSTS = {
-        "api.open-meteo.com", "geocoding-api.open-meteo.com",
+        "api-web.nhle.com", "api.open-meteo.com", "geocoding-api.open-meteo.com",
         "api-endpoint.mta.info", "bustime-classic.mta.info", "bustime.mta.info",
         ".icloud.com", "calendar.google.com", "outlook.live.com", "outlook.office365.com" };
 
