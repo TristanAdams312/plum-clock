@@ -1,0 +1,8 @@
+<resources>
+    <style name="App" parent="android:Theme.Material.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">@color/plum</item>
+        <item name="android:colorAccent">@color/coral</item>
+    </style>
+    <color name="plum">#1D1F22</color>
+    <color name="coral">#9FD0F5</color>
+</resources>
