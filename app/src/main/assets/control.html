@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Plum Clock</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Plum Clock">
+<style>
+@font-face{font-family:Outfit;src:url(outfit.woff2) format("woff2");font-weight:100 900}
+:root{--bg:#1d1f22;--deep:#121315;--line:#515254;--soft:#b9b9b8;--ink:#f5f5f3;--hot:#9fd0f5;--onhot:#0c1216}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.4 Outfit,system-ui,sans-serif;padding-bottom:60px}
+header{padding:22px 18px 10px}h1{margin:0;font-size:32px;font-weight:400;line-height:1.05}#msg{color:var(--soft);margin:4px 0 0;font-size:15px;min-height:21px}
+nav{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;overflow-x:auto;padding:6px 10px;gap:2px}nav a{flex:none;color:var(--ink);text-decoration:none;padding:11px 10px}
+main{max-width:620px;margin:auto}section{padding:20px 18px;scroll-margin-top:56px}section:nth-child(odd){background:var(--deep)}
+h2{margin:0 0 10px;font-size:24px;font-weight:400}p{margin:0 0 12px}.note{color:var(--soft);font-size:15px}
+label{display:block;color:var(--soft);font-size:15px;margin-bottom:12px}
+input,select,textarea,button{font:inherit;color:var(--ink);border-radius:10px;min-height:46px}
+input,select,textarea{width:100%;display:block;margin-top:4px;padding:9px 12px;border:2px solid var(--line);background:var(--bg);font-size:17px;color-scheme:dark}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--hot)}input[type=color]{padding:4px}
+button{border:0;background:var(--line);padding:8px 16px}button.main{background:var(--hot);color:var(--onhot);font-weight:500}button.bare{background:none;color:var(--soft)}
+[aria-pressed=true]{background:var(--ink);color:var(--bg)}:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+.card{border:2px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}.card .row{justify-content:space-between}.card input[type=time]{width:auto;font-size:26px;margin:0}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:10px 0}.days button{padding:0;font-size:15px}
+.hits button{display:block;width:100%;text-align:left;margin-bottom:6px}a{color:var(--hot)}
+.looks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}.looks button{height:62px;padding:4px;font-size:14px;border:2px solid var(--line)}
+</style></head><body>
+<header><h1>Plum Clock</h1><p id="msg" role="status">Connecting to your TV</p></header>
+<nav><a href="#alarms">Alarms</a><a href="#commute">Commute</a><a href="#dinner">Dinner</a><a href="#list">List</a><a href="#day">Weather and calendar</a><a href="#words">Words</a><a href="#paste">Paste</a><a href="#colors">Colors</a></nav>
+<main id="all" hidden>
+<section id="alarms"><h2>Alarms</h2><div id="alarm-list"></div><button class="main" id="alarm-add">Add alarm</button>
+  <div class="two" style="margin-top:16px"><label>Night view starts<input type="time" id="s-nightFrom"></label><label>Sunrise before alarm<select id="s-sunrise" data-n><option value="0">Off</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option></select></label>
+  <label>Morning screen stays for<select id="s-morning" data-n><option value="45">45 minutes</option><option value="60">1 hour</option><option value="90">1 hour 30</option><option value="120">2 hours</option><option value="180">3 hours</option></select></label><label>Clock<select id="s-h24"><option value="">12-hour</option><option value="1">24-hour</option></select></label></div>
+  <label>Alarm volume<input type="range" min="10" max="100" step="5" id="s-volume" data-n></label></section>
+<section id="commute"><h2>Commute</h2>
+  <p><b>Bus</b><br><span id="bus-now"></span></p>
+  <label>MTA Bus Time key<input id="s-busKey" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+  <p class="note">Free from the MTA. Request it at <a href="https://register.developer.obanyc.com/" target="_blank" rel="noopener">register.developer.obanyc.com</a> and paste it here.</p>
+  <div class="row"><input id="bus-q" placeholder="Bus route, such as B63" style="flex:1;width:auto;margin:0" autocomplete="off"><button id="bus-find">Find</button></div><div id="bus-hits" class="hits" style="margin-top:10px"></div>
+  <p style="margin-top:18px"><b>Subway</b><br><span id="train-now"></span></p>
+  <label>Station<input id="train-q" placeholder="Station name" autocomplete="off"></label><div id="train-hits" class="hits"></div>
+  <div class="two"><label>Direction<select id="s-dir"><option value="N">Uptown, or north end</option><option value="S">Downtown, or south end</option></select></label><label>Only these lines<input id="s-lines" placeholder="All" autocapitalize="characters" autocomplete="off"></label>
+  <label><span id="walk-label">Minutes to walk to the bus</span><input type="number" inputmode="numeric" min="0" max="60" id="s-walk" data-n></label><label>Minutes from bus stop to train<input type="number" inputmode="numeric" min="0" max="120" id="s-ride" data-n></label>
+  <label>Minutes on the train<input type="number" inputmode="numeric" min="0" max="180" id="s-trainRide" data-n></label><label>Minutes from train to your desk<input type="number" inputmode="numeric" min="0" max="60" id="s-walkEnd" data-n></label></div>
+  <label>Be at work by<input type="time" id="s-arriveBy"></label><p class="note" style="margin:0">Show the commute on</p><div id="workdays"></div></section>
+<section id="dinner"><h2>Dinner this week</h2><p class="note">Add a prep note and the TV shows it at the right time. Thaw meat in the fridge, not on the counter.</p><div id="dinners"></div></section>
+<section id="list"><h2>Before you leave</h2><div id="tasks"></div><button class="main" id="task-add">Add to the list</button></section>
+<section id="day"><h2>Weather and calendar</h2><p id="place-now"></p>
+  <div class="row"><input id="place-q" placeholder="ZIP code or city" style="flex:1;width:auto;margin:0" autocomplete="postal-code"><button id="place-find">Find</button></div><div id="place-hits" class="hits" style="margin:10px 0"></div>
+  <label>Temperature<select id="s-units"><option value="fahrenheit">Fahrenheit</option><option value="celsius">Celsius</option></select></label>
+  <label>Calendar links, one per line<textarea id="s-cal" rows="3" autocapitalize="off" spellcheck="false" placeholder="webcal://"></textarea></label>
+  <p class="note">On your iPhone: Calendar, Calendars, the info button beside a calendar, Public Calendar, Share Link, Copy. Anyone who has that link can read that calendar.</p><button id="cal-test">Check calendar</button> <span id="cal-msg"></span>
+  <p class="note" style="margin-top:16px">Weather by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></p></section>
+<section id="words"><h2>Words on the screen</h2><div id="word-list"></div></section>
+<section id="paste"><h2>Paste a setup from Claude</h2><p class="note">Ask Claude for a change, copy what it gives you, and paste it here.</p><textarea id="paste-text" rows="4" aria-label="Setup text" autocapitalize="off" spellcheck="false"></textarea><button class="main" id="paste-go" style="margin-top:8px">Use this setup</button> <span id="paste-msg"></span></section>
+<section id="colors"><h2>Colors</h2><div class="looks" id="looks"></div>
+  <div class="two"><label>Background<input type="color" id="l-bg"></label><label>Text<input type="color" id="l-ink"></label><label>Highlight<input type="color" id="l-hot"></label><label>Night clock<input type="color" id="l-night"></label></div>
+  <label>Night clock brightness<input type="range" min="10" max="100" step="5" id="l-dim"></label></section>
+</main>
+<script src="ical.js"></script><script src="stations.js"></script><script src="common.js"></script>
+<script>
+{
+let timer;const msg=t=>{$('msg').textContent=t};
+const save=(k,v)=>put(k,v).then(()=>{msg('Saved to your TV');clearTimeout(timer);timer=setTimeout(()=>msg('Connected'),2500)}).catch(e=>msg(/Scan/.test(e.message)?e.message:'Not saved. Check that Plum Clock is open on the TV.'));
+const set=o=>{const s=S();return save('settings',{...s,...o,look:{...s.look,...o.look}})};
+const LOOKS={Charcoal:['#1d1f22','#f5f5f3','#9fd0f5','#ffffff'],Plum:['#271029','#f6dfe3','#ff8370','#ff8370'],Lagoon:['#062f36','#def3ee','#ffd166','#57c4b8'],Forest:['#14291c','#ebf0dc','#f2a65a','#8fbf7f'],Ocean:['#0b2747','#e6f0fa','#5cc8ff','#5c9dff'],Brick:['#4a140f','#ffe8d8','#ffb238','#ff5a3c'],Violet:['#2b1a5c','#ece6ff','#ff8ad8','#a58bff'],Paper:['#f4f2ee','#1c1a19','#c8371b','#ff8370']};
+const WORDS={go:'Commute heading',leave:'List heading',dinner:'Dinner heading',umbrella:'When it rains',boots:'Heavy rain or snow',warm:'When it is cold',hot:'When it is hot',clear:'Mild and dry day'};
+const chips=d=>`<div class="days">${DAYS.map((n,i)=>`<button data-day="${i}" aria-pressed="${d.includes(i)}">${n}</button>`).join('')}</div>`;
+
+function fill(){
+  const s=S();
+  for(const e of document.querySelectorAll('[id^="s-"]')){const v=s[e.id.slice(2)];if(document.activeElement!==e)e.value=v===true?'1':v===false?'':v}
+  for(const k of['bg','ink','hot','night','dim'])if(document.activeElement!==$('l-'+k))$('l-'+k).value=s.look[k];
+  $('bus-now').textContent=s.bus?`${s.bus.name} from ${s.bus.stopName}, ${s.bus.dir}`:'Not set';
+  const st=STATIONS.find(x=>x[0]===s.train);$('train-now').textContent=st?`${st[1]}, ${st[2]==='SI'?'SI':[...st[2]].join(' ')||'subway'}`:'Not set';
+  $('walk-label').textContent=s.bus||!s.train?'Minutes to walk to the bus':'Minutes to walk to the train';
+  $('place-now').textContent=s.place?s.place.name:'No place set';
+  $('workdays').innerHTML=chips(s.workdays);
+  if(!$('word-list').contains(document.activeElement))$('word-list').innerHTML=Object.entries(WORDS).map(([k,n])=>`<label>${n}<input id="w-${k}" maxlength="60" value="${esc(s.words[k])}"></label>`).join('');
+  $('looks').innerHTML=Object.entries(LOOKS).map(([n,l])=>`<button data-look="${n}" style="background:${l[0]};color:${l[1]};border-color:${l[2]}">${n}</button>`).join('');
+  paint(s.look);
+}
+function lists(){
+  $('alarm-list').innerHTML=all('alarm').sort((a,b)=>a.time<b.time?-1:1).map(a=>{const on=a.on&&!!(nextAt(a,Date.now())||due(a,Date.now()));return`<div class="card" data-key="alarm/${esc(a.id)}"><div class="row"><input type="time" id="at-${esc(a.id)}" value="${esc(a.time)}" aria-label="Alarm time" data-f="time"><button data-act="power" aria-pressed="${on}">${on?'On':'Off'}</button></div>${chips(a.days||[])}<input value="${esc(a.label)}" id="al-${esc(a.id)}" placeholder="Label" data-f="label" maxlength="40" aria-label="Label"><div class="row" style="margin-top:6px"><span class="note">${daysText(a)}</span><button class="bare" data-act="del">Delete</button></div></div>`}).join('')||'<p>No alarms yet.</p>';
+  $('tasks').innerHTML=all('task').filter(t=>t.days?.length||!t.done||t.done===ymd(new Date())).sort((a,b)=>a.made-b.made).map(t=>`<div class="card" data-key="task/${esc(t.id)}"><input value="${esc(t.text)}" id="tt-${esc(t.id)}" data-f="text" maxlength="60" placeholder="Such as keys, lunch, trash out" aria-label="List item">${chips(t.days||[])}<div class="row"><span class="note">${daysText(t)}</span><button class="bare" data-act="del">Delete</button></div></div>`).join('')||'<p>Nothing on the list yet.</p>';
+  const now=new Date();
+  $('dinners').innerHTML=[0,1,2,3,4,5,6].map(i=>{const d=plus(now,i),k=ymd(d),v=DB.data['dinner/'+k]||{};return`<div class="card" data-key="dinner/${k}"><label>${i?i===1?'Tomorrow':d.toLocaleDateString('en-US',{weekday:'long'}):'Today'}<input id="dm-${k}" data-f="meal" value="${esc(v.meal)}" maxlength="60" placeholder="What is for dinner?"></label><input id="dp-${k}" data-f="prep" value="${esc(v.prep)}" maxlength="80" placeholder="Prep, such as chicken from freezer to fridge" aria-label="Prep"><select id="dw-${k}" data-f="when" aria-label="When to show the prep note"><option value="night">Show the night before</option><option value="morning" ${v.when==='morning'?'selected':''}>Show that morning</option></select></div>`}).join('');
+}
+const key=e=>e.target.closest('[data-key]')?.dataset.key;
+$('all').addEventListener('change',e=>{
+  const t=e.target,k=key(e);
+  if(k&&t.dataset.f){const v={...(DB.data[k]||{when:'night'}),[t.dataset.f]:t.value.trim()};
+    if(k.startsWith('alarm')){if(!v.time){lists();return}save(k,t.dataset.f==='time'?arm(v):v);if(t.dataset.f==='time')lists()}
+    else save(k,k.startsWith('dinner')&&!v.meal&&!v.prep?null:v)}
+  else if(t.id.startsWith('s-')){const n=t.id.slice(2);let v=t.value.trim();
+    if('n'in t.dataset){v=Math.max(+t.min||0,Math.min(+t.max||999,Math.round(+v)||0));t.value=v}
+    if(n==='h24')v=!!v;if(n==='lines')v=v.toUpperCase().replace(/[^A-Z0-9]/g,'');if(n==='nightFrom'&&!v)v='22:00';if(n==='arriveBy'&&!v)v='09:00';
+    set({[n]:v}).then(fill)}
+  else if(t.id.startsWith('w-')){const k=t.id.slice(2);if(!t.value.trim())t.value=DEFAULTS.words[k];set({words:{...S().words,[k]:t.value.trim()}})}
+  else if(t.id.startsWith('l-')){const n=t.id.slice(2);set({look:{[n]:n==='dim'?+t.value:t.value}});fill()}
+});
+$('all').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const k=key(e),v=k&&DB.data[k];
+  if(b.dataset.act==='del'){save(k,null);lists()}
+  else if(b.dataset.act==='power'){save(k,b.getAttribute('aria-pressed')==='true'?{...v,on:false,snooze:0}:arm(v));lists()}
+  else if(b.dataset.day&&v){const d=+b.dataset.day,days=v.days?.includes(d)?v.days.filter(x=>x!==d):[...(v.days||[]),d];save(k,k.startsWith('alarm')?arm({...v,days}):{...v,days,done:null});lists()}
+  else if(b.closest('#workdays')){const d=+b.dataset.day,w=S().workdays;set({workdays:w.includes(d)?w.filter(x=>x!==d):[...w,d]});fill()}
+  else if(b.dataset.look){const l=LOOKS[b.dataset.look];set({look:{bg:l[0],ink:l[1],hot:l[2],night:l[3]}});fill()}
+});
+$('alarm-add').onclick=()=>{const id=newId();save('alarm/'+id,arm({id,time:'07:00',label:'',days:[1,2,3,4,5]}));lists()};
+$('task-add').onclick=()=>{const id=newId();save('task/'+id,{id,text:'',days:[1,2,3,4,5],made:Date.now(),done:null});lists();$('tt-'+id).focus()};
+
+const busy=async(b,out,f)=>{b.disabled=true;$(out).textContent='Looking';try{await f()}catch(e){$(out).textContent=e.message}b.disabled=false};
+$('bus-find').onclick=e=>busy(e.currentTarget,'bus-hits',async()=>{
+  if(!S().busKey)throw Error('Add your MTA key first.');if(!$('bus-q').value.trim())throw Error('Type a bus route.');
+  const r=await findBus($('bus-q').value);
+  $('bus-hits').innerHTML='<p class="note">Which direction do you ride?</p>'+r.dirs.map((d,i)=>`<button data-i="${i}">To ${esc(d.name)}</button>`).join('');
+  $('bus-hits').onclick=ev=>{const x=ev.target.closest('button');if(!x)return;
+    if(x.dataset.i){const d=r.dirs[x.dataset.i];$('bus-hits').innerHTML='<p class="note">Which stop do you get on at?</p>'+d.stops.map(p=>`<button data-s="${esc(p.id)}">${esc(p.name)}</button>`).join('');$('bus-hits').dataset.d=x.dataset.i}
+    else{const d=r.dirs[$('bus-hits').dataset.d],p=d.stops.find(q=>q.id===x.dataset.s);set({bus:{route:r.route,name:r.name,stop:p.id,stopName:p.name,dir:'to '+d.name}});$('bus-hits').innerHTML='';fill()}}});
+$('train-q').oninput=()=>{const w=$('train-q').value.toLowerCase().split(/[\s-]+/).filter(Boolean);
+  /* each word must start a word of the name, or be one of the lines */
+  $('train-hits').innerHTML=w.length?STATIONS.filter(s=>{const n=s[1].toLowerCase().split(/[\s\-\/().]+/),l=s[2].toLowerCase();return w.every((x,i)=>n.some(y=>y.startsWith(x)&&(x.length>1||w.length===1||i===0))||x.length===1&&l.includes(x))}).slice(0,15).map(s=>`<button data-s="${s[0]}">${esc(s[1])} <span class="note">${[...(s[2]==='SI'?['SI']:s[2])].join(' ')}</span></button>`).join('')||'<p>No station by that name.</p>':''};
+$('train-hits').onclick=e=>{const b=e.target.closest('button');if(b){set({train:b.dataset.s,lines:''});$('train-hits').innerHTML='';$('train-q').value='';fill()}};
+$('place-find').onclick=e=>busy(e.currentTarget,'place-hits',async()=>{
+  const q=$('place-q').value.trim();if(!q)throw Error('Type a ZIP code or city.');
+  const l=(await(await get('https://geocoding-api.open-meteo.com/v1/search?'+new URLSearchParams({name:q,count:6}))).json()).results||[];if(!l.length)throw Error('No place found.');
+  $('place-hits').innerHTML=l.map((p,i)=>`<button data-i="${i}">${esc([p.name,p.admin1,p.country].filter(Boolean).join(', '))}</button>`).join('');
+  $('place-hits').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const p=l[b.dataset.i];set({place:{name:[p.name,p.admin1].filter(Boolean).join(', '),lat:p.latitude,lon:p.longitude}});$('place-hits').innerHTML='';fill()}});
+$('cal-test').onclick=e=>busy(e.currentTarget,'cal-msg',async()=>{const v=await loadCalendar();$('cal-msg').textContent=v?`Working. ${v.length} ${v.length===1?'event':'events'} today and tomorrow.`:'Add a link first.'});
+
+/* setup text: {"settings":{...},"list":[{"text","days"}],"dinner":{"2027-01-04":{"meal","prep","when"}},"alarms":[{"time","label","days"}]} */
+$('paste-go').onclick=async()=>{
+  let j;try{const t=$('paste-text').value;j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1).replace(/[\u201c\u201d]/g,'"'))}catch{$('paste-msg').textContent='That does not look like a setup.';return}
+  const days=d=>Array.isArray(d)?d.filter(x=>x>=0&&x<7):[],str=(x,n)=>String(x??'').slice(0,n),time=/^([01]\d|2[0-3]):[0-5]\d$/;
+  try{const o={};for(const k in j.settings||{})if(k in DEFAULTS&&(DEFAULTS[k]===null||typeof j.settings[k]===typeof DEFAULTS[k]))o[k]=j.settings[k];
+    if(Object.keys(o).length){if(o.words)o.words={...S().words,...o.words};await set(o)}
+    for(const t of j.list||[]){const id=newId();await save('task/'+id,{id,text:str(t.text,60),days:days(t.days),made:Date.now(),done:null})}
+    for(const d in j.dinner||{})if(/^\d{4}-\d\d-\d\d$/.test(d)){const v=j.dinner[d];await save('dinner/'+d,{meal:str(v.meal,60),prep:str(v.prep,80),when:v.when==='morning'?'morning':'night'})}
+    for(const a of j.alarms||[])if(time.test(a.time)){const id=newId();await save('alarm/'+id,arm({id,time:a.time,label:str(a.label,40),days:days(a.days)}))}
+    $('paste-text').value='';$('paste-msg').textContent='Done';fill();lists()}catch{$('paste-msg').textContent='Something in it could not be used.'}
+};
+
+const load=async()=>{try{const c=await pull();if($('all').hidden||c&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)){fill();lists()}$('all').hidden=false;if($('msg').textContent.startsWith('Co')||$('msg').textContent.startsWith('Can'))msg('Connected')}
+  catch(e){msg(/Scan/.test(e.message)?e.message:'Cannot reach the TV. Open Plum Clock on it and use the same Wi-Fi.')}};
+load();setInterval(()=>{if(!document.hidden)load()},4000);
+}
+</script></body></html>

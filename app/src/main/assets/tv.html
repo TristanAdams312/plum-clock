@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Plum Clock</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Outfit;src:url(outfit.woff2) format("woff2");font-weight:100 900}
+/* sky is mixed in common.js */
+:root{--sky:#49616f;--bg:#1d1f22;--deep:#121315;--line:#515254;--soft:#b9b9b8;--ink:#f5f5f3;--hot:#9fd0f5;--onhot:#0c1216;--night:#4d4d4d}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:#000;color:var(--ink);font:400 18px/1.3 Outfit,sans-serif;overflow:hidden}
+h2,p{margin:0;font-weight:400}[hidden]{display:none!important}
+button{font:inherit;color:inherit;border:0;border-radius:10px;background:var(--line);padding:6px 16px;min-height:40px}
+:focus{outline:0}:focus-visible{outline:4px solid var(--hot);outline-offset:2px}
+.big{font-weight:300;line-height:.92;letter-spacing:-.035em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.big small{font-size:.24em;letter-spacing:0;margin-left:.25em}
+#board{height:100%;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);background:var(--bg)}
+.left{padding:22px 32px;background:linear-gradient(165deg,var(--bg) 30%,var(--sky));display:flex;flex-direction:column;justify-content:space-between}
+#date{font-size:23px}#clock{font-size:146px;margin-left:-6px}#clock small{color:var(--soft)}
+.wx{display:flex;align-items:center;gap:20px}.wx svg{flex:none;width:176px;height:122px;overflow:visible}
+.wx b{font-weight:300;font-size:82px;line-height:.95;letter-spacing:-.03em;display:block}.wx span{color:var(--soft);font-size:18px}
+#line{font-size:26px;line-height:1.15;margin-top:8px}
+#hours{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;font-size:15px;color:var(--soft);margin-top:10px}
+#hours div{border-top:4px solid var(--line);position:relative;padding-top:4px;line-height:1.25}#hours u{position:absolute;left:0;top:-4px;height:4px;background:var(--hot)}#hours b{font-weight:400;color:var(--ink);font-size:17px}
+@keyframes drift{from{transform:translateX(-7px)}to{transform:translateX(9px)}}
+@keyframes fall{from{transform:translateY(-10px);opacity:0}25%{opacity:1}75%{opacity:1}to{transform:translateY(26px);opacity:0}}
+@keyframes turn{to{transform:rotate(360deg)}}
+.drift{animation:drift 7s ease-in-out infinite alternate}.slow{animation-duration:11s;animation-direction:alternate-reverse}
+.drop{animation:fall 1.5s linear infinite}.flake{animation-duration:3.6s}.rays{animation:turn 60s linear infinite;transform-origin:62px 50px}
+@media(prefers-reduced-motion:reduce){.drift,.drop,.rays{animation:none}}
+.foot{display:flex;gap:8px;align-items:center}.foot button{flex:none;font-size:16px;padding:6px 12px;white-space:nowrap}#next{margin-left:auto;font-size:16px;color:var(--soft);text-align:right}
+.right{background:var(--deep);padding:22px 28px;display:flex;flex-direction:column;gap:14px;overflow:hidden}
+.right section{flex:none}#tasks{flex:1 1 auto;overflow:hidden}
+h2{font-size:16px;color:var(--soft);margin-bottom:3px}
+#go .lead{font-size:40px;line-height:1.1}#go .lead{color:var(--ink)}#go .lead.late{color:var(--hot)}
+.trip{display:flex;align-items:baseline;gap:8px;font-size:20px;margin-top:4px;white-space:nowrap}
+.trip b{font-weight:500}.trip .arrow{color:var(--soft)}.trip span{color:var(--soft);font-size:18px;overflow:hidden;text-overflow:ellipsis}.trip .late{color:var(--hot)}
+.ev{display:grid;grid-template-columns:92px minmax(0,1fr);font-size:20px}.ev span{color:var(--soft)}.ev b{font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.past{opacity:.5}
+#dinner p{font-size:20px}#dinner .do{color:var(--hot)}
+.task{display:flex;width:100%;align-items:center;gap:12px;background:none;text-align:left;font-size:20px;padding:3px 6px;min-height:36px}
+.task i{flex:none;width:22px;height:22px;border:3px solid var(--soft);border-radius:50%}.task.on{color:var(--soft)}.task.on i{background:var(--hot);border-color:var(--hot)}
+#night,#ring,#setup{position:fixed;inset:0;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;text-align:center}
+#night{background:#000;color:var(--night)}#night .big{font-size:250px}#night p{font-size:24px}
+#ring{background:var(--hot);color:var(--onhot)}#ring .big{font-size:220px}#ring p{font-size:34px}
+#ring button{background:var(--onhot);color:var(--hot);font-size:26px;min-height:64px;padding:8px 38px}#ring :focus-visible{outline-color:var(--ink)}
+#setup{background:var(--bg);flex-direction:row;gap:50px;text-align:left;padding:40px}#qr{width:300px;height:300px;background:#fff;padding:14px;border-radius:14px;flex:none}#qr svg{width:100%;height:100%;display:block}
+#setup h2{font-size:36px;color:var(--ink);line-height:1.1;margin-bottom:12px}#setup p{font-size:20px;color:var(--soft);max-width:400px;margin-bottom:18px;overflow-wrap:anywhere}
+</style></head><body>
+<main id="board">
+  <div class="left">
+    <div><p id="date"></p><div id="clock" class="big"></div></div>
+    <div id="weather"></div>
+    <div class="foot"><button id="b-setup">Phone setup</button><button id="b-night">Night view</button><button id="b-test">Test alarm</button><span id="next"></span></div>
+  </div>
+  <div class="right"><section id="go"></section><section id="sched"></section><section id="dinner"></section><section id="tasks"></section></div>
+</main>
+<div id="night" hidden><div id="nclock" class="big"></div><p id="nnext"></p></div>
+<div id="ring" hidden><div id="rclock" class="big"></div><p id="rlabel"></p><div><button id="b-snooze">Snooze 9 min</button> <button id="b-stop">Stop</button></div></div>
+<div id="setup" hidden><div id="qr"></div><div><h2>Set it up from your phone</h2><p id="setup-text"></p><button id="b-done">Done</button></div></div>
+<script src="qrcode.js"></script><script src="ical.js"></script><script src="stations.js"></script><script src="common.js"></script>
+<script>
+{
+const shell=(f,...a)=>{try{window.Shell?.[f](...a)}catch{}};
+const feed={weather:{},cal:{},bus:{},train:{}};  /* each: v value, at when loaded, err, busy, tried */
+let touched=Date.now(),forced=false,ringing=null,ringFrom=0,beepAt=0,setup=false,mode='',kept=null,ctx=null,cfgKey='';
+
+/* ---- keeping information fresh ---- */
+async function refresh(name,load,every){
+  const f=feed[name],now=Date.now();if(f.busy||now-(f.tried||0)<every)return;
+  f.busy=true;f.tried=now;const stamp=cfgKey;
+  try{const v=await load();if(stamp===cfgKey){f.v=v;f.at=Date.now();f.err=''}}catch(e){f.err=e.message||'Not available'}
+  f.busy=false;draw();
+}
+function refreshAll(){
+  const s=S(),asleep=mode==='night',k=JSON.stringify([s.place,s.units,s.cal,s.busKey,s.bus,s.train,s.dir,s.lines]);
+  if(k!==cfgKey){cfgKey=k;for(const n in feed)feed[n]={}}
+  if(s.place)refresh('weather',loadWeather,feed.weather.err?12e4:asleep?36e5:9e5);
+  if(s.cal)refresh('cal',loadCalendar,feed.cal.err?12e4:asleep?18e5:3e5);
+  if(!asleep&&workday(new Date())){if(s.bus&&s.busKey)refresh('bus',loadBuses,3e4);if(s.train)refresh('train',loadTrains,3e4)}
+}
+const live=n=>feed[n].v&&Date.now()-feed[n].at<18e4?feed[n].v:null;   /* never show old arrival times as live */
+
+/* ---- which screen ---- */
+const before=(d,t)=>d<at(d,t);
+function asleep(now){
+  const s=S(),ev=!before(now,s.nightFrom),noon=s.nightFrom<'12:00';
+  if(noon)return ev&&now.getHours()<12;
+  if(ev)return true;
+  if(now.getHours()>=12||DB.data.morning?.date===ymd(now))return false;
+  const n=soonest(now);return now.getHours()<8||!!n&&ymd(n[1])===ymd(now)&&n[1].getHours()<12;
+}
+const morningOn=now=>+now<(DB.data.morning?.until||0);
+const wakeUps=()=>all('alarm').filter(a=>a.time<'12:00');
+
+/* ---- drawing ---- */
+const face=(id,now)=>{const[t,p]=fmt(now),h=t+(p?`<small>${p}</small>`:'');if($(id).dataset.v!==h){$(id).dataset.v=h;$(id).innerHTML=h}};
+const html=(id,h)=>{if($(id).dataset.v===h)return;const f=document.activeElement?.id;$(id).dataset.v=h;$(id).innerHTML=h;if(f&&document.activeElement?.id!==f)$(f)?.focus()};
+function draw(){
+  const now=new Date(),s=S(),eve=now.getHours()>=17,tomorrow=plus(now,1),n=soonest(now);
+  paint(s.look);face('clock',now);face('nclock',now);face('rclock',now);
+  $('date').textContent=now.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+  const day=n&&(ymd(n[1])===ymd(now)?'':ymd(n[1])===ymd(tomorrow)?' tomorrow':' '+DAYS[n[1].getDay()]);
+  $('next').textContent=n?`${n[0].label||'Alarm'} ${fmtS(n[1])}${day}`:'No alarm set';
+  $('nnext').textContent=n?`${n[0].snooze>now?'Snoozed until':n[0].label||'Alarm'} ${fmtS(n[1])}`:'No alarm set';
+  /* move a few pixels each minute */
+  const m=now.getMinutes(),mv=`translate(${(m%7)*4-12}px,${(m%5)*4-8}px)`;$('nclock').style.transform=$('nnext').style.transform=mv;
+  drawWeather(now,s,eve);drawGo(now,s);drawSchedule(now,s,eve);drawDinner(now,eve);drawTasks(now);
+}
+/* the little weather picture */
+function scene(kind,code,dark){
+  const cloud=(x,y,k,c,d,cl)=>`<g transform="translate(${x} ${y}) scale(${k})"><g class="drift ${cl||''}"><path fill="${c}" d="M22 62a21 21 0 0 1 1-42 31 31 0 0 1 58-7 25 25 0 0 1 32 24 13 13 0 0 1-3 25z"/><path fill="${d}" d="M3 46a21 21 0 0 0 19 16h88a13 13 0 0 0 12-14c-24 9-88 10-119-2z"/></g></g>`;
+  const wet=kind!=='dry',clear=!wet&&code<=2;let s='';
+  if(clear||!wet&&code<3)s+=dark?'<path fill="#ffe9b0" d="M84 14a40 40 0 1 0 22 66 34 34 0 0 1-22-66z"/>'
+    :`<g class="rays" stroke="#ffc94d" stroke-width="6" stroke-linecap="round">${[0,45,90,135,180,225,270,315].map(a=>`<path d="M62 2v-10" transform="rotate(${a} 62 50)"/>`).join('')}</g><circle cx="62" cy="50" r="33" fill="#ffd266"/>`;
+  if(!clear||code>0){if(!clear)s+=cloud(62,2,.86,'#a9b6c4','#94a3b3','slow');s+=cloud(clear?50:12,clear?42:22,1,'#f6f8fb','#cfd9e4')}
+  if(wet)s+=[30,54,78,102,126].map((x,i)=>kind==='snow'?`<circle class="drop flake" style="animation-delay:${-i*.8}s" cx="${x}" cy="98" r="4.5" fill="#fff"/>`:`<path class="drop" style="animation-delay:${-i*.37}s" d="M${x} 90l-5 14" stroke="#6db8f2" stroke-width="5" stroke-linecap="round"/>`).join('');
+  return`<svg viewBox="0 0 176 122" aria-hidden="true">${s}</svg>`;
+}
+function drawWeather(now,s,eve){
+  const w=feed.weather.v;
+  if(!s.place||!w){html('weather',`<p style="font-size:22px;color:var(--soft)">${!s.place?'Add your ZIP code on your phone to see the weather':feed.weather.err?'Weather is not available right now':'Getting the weather'}</p>`);return}
+  const d0=eve?at(plus(now,1),'06:00'):now,end=eve?at(plus(now,1),'23:00'):at(now,'23:59'),d=w.days.find(x=>x.d===ymd(d0))||w.days[0];
+  const start=w.hours.findIndex(h=>+h.t+36e5>+d0),hrs=[1,3,5,7,9,11,13].map(i=>w.hours[start+i]).filter(Boolean),a=advice(w,+d0,end),noon=w.hours.find(h=>+h.t===+at(d0,'12:00'));
+  const code=eve?noon?.code??3:w.code,dark=!eve&&(now.getHours()<6||now.getHours()>=18);
+  html('weather',`<div class="wx">${scene(a.kind,code,dark)}<div><b>${eve?d.hi:w.now}°</b><span>${eve?`Tomorrow, low ${d.lo}°`:`Feels ${w.feels}°, high ${d.hi}°, low ${d.lo}°`}</span></div></div><p id="line">${esc(a.text)}</p>`
+    +'<div id="hours">'+hrs.map(h=>`<div><u style="width:${h.rain}%"></u><b>${h.temp}°</b><br>${fmtS(h.t).replace(':00','')}<br>${h.rain}% rain</div>`).join('')+'</div>');
+}
+const workday=now=>S().workdays.includes(now.getDay())&&now.getHours()<17;
+function drawGo(now,s){
+  $('go').hidden=!workday(now);if($('go').hidden)return;
+  const title=`<h2>${esc(s.words.go)}</h2>`;
+  if(!s.bus&&!s.train){html('go',title+'<p style="font-size:20px">Pick your bus and train on your phone</p>');return}
+  const buses=s.bus?live('bus'):null,trains=s.train?live('train'):null;
+  const trouble=[s.bus&&!buses&&(feed.bus.err||!s.busKey?'Bus times are not available':'Getting bus times'),s.train&&!trains&&(feed.train.err?'Train times are not available':'Getting train times')].filter(Boolean);
+  const p=plan(s.bus?buses||[]:null,trains,s,now),clock=t=>fmt(new Date(t))[0],m=p.best?.leave?Math.floor((p.best.leave-now)/6e4):null;
+  let h=title;
+  if(p.about-now>15*6e4)h+=`<p class="lead">Leave by about ${clock(p.about)}</p>`;
+  else if(m!=null)h+=`<p class="lead ${m<=3||!p.onTime&&trains?'late':''}">${m<=0?'Leave now':`Leave in ${m} min`}</p>`;
+  h+=p.rows.map(r=>{const T=r.train?`<b>${esc(r.train.line)}</b> ${clock(r.train.t)}`:'',end=r.door?`<span class="${r.door>p.goal&&now<p.goal?'late':''}">in at ${clock(r.door)}</span>`:`<span>${esc(r.bus?.far||'')}</span>`;
+    return`<div class="trip">${r.bus?`<b>${esc(r.bus.line.replace('-SBS',''))}</b> ${r.bus.t?`${mins(r.bus.t,now)} min`:'on the way'}${T?' <span class="arrow">then</span> ':''}`:''}${T}${end}</div>`}).join('');
+  const soon=(trains||[]).filter(t=>t.t>now).slice(0,4);
+  if(s.bus&&trains)h+=`<div class="trip"><span>Next trains at ${esc(stationName(s.train+'N')||'the station')}: ${soon.length?soon.map(t=>mins(t.t,now)).join(', ')+' min':'none listed'}</span></div>`;
+  if(s.bus&&buses&&!p.rows.length)h+='<p style="font-size:20px">No buses listed right now</p>';
+  if(trouble.length)h+=`<p style="color:var(--soft)">${trouble.join('. ')}</p>`;
+  html('go',h);
+}
+function drawSchedule(now,s,eve){
+  const v=feed.cal.v,d=eve?plus(now,1):now,a=at(d,'00:00'),b=plus(a,1),title=eve?'Tomorrow':'Today';
+  if(!s.cal){html('sched',`<h2>${title}</h2><p style="font-size:20px">Add your calendar on your phone</p>`);return}
+  if(!v){html('sched',`<h2>${title}</h2><p style="font-size:20px">${feed.cal.err?'Your calendar is not available':'Getting your calendar'}</p>`);return}
+  const e=v.filter(x=>x.start<b&&(x.end>a||x.start>=a)),left=e.filter(x=>eve||x.allDay||x.end>now),show=left.slice(0,4);
+  html('sched',`<h2>${title}</h2>`+(show.map(x=>`<div class="ev"><span>${x.allDay?'All day':x.start<a?'Now':fmtS(x.start)}</span><b>${esc(x.title)}</b></div>`).join('')||`<p style="font-size:20px">${e.length?'Nothing else today':'Nothing planned'}</p>`)+(left.length>4?`<p style="color:var(--soft)">and ${left.length-4} more</p>`:''));
+}
+function drawDinner(now,eve){
+  const today=DB.data['dinner/'+ymd(now)],tom=DB.data['dinner/'+ymd(plus(now,1))];let h='';
+  if(today?.meal&&now.getHours()<21)h+=`<h2>${esc(S().words.dinner)}</h2><p>${esc(today.meal)}</p>`+(today.prep&&today.when==='morning'&&!eve?`<p class="do">${esc(today.prep)}</p>`:'');
+  if(eve&&tom?.prep&&tom.when!=='morning')h+=`<h2>For tomorrow's ${esc(tom.meal||'dinner')}</h2><p class="do">Tonight: ${esc(tom.prep)}</p>`;
+  html('dinner',h);$('dinner').hidden=!h;
+}
+const doneToday=(t,now)=>t.done===ymd(now);
+function drawTasks(now){
+  const l=all('task').filter(t=>t.days?.length?t.days.includes(now.getDay()):!t.done||doneToday(t,now)).sort((a,b)=>doneToday(a,now)-doneToday(b,now)||a.made-b.made).slice(0,6);
+  html('tasks',l.length?`<h2>${esc(S().words.leave)}</h2>`+l.map(t=>`<button class="task ${doneToday(t,now)?'on':''}" id="t-${esc(t.id)}" data-id="${esc(t.id)}"><i></i>${esc(t.text)}</button>`).join(''):'');
+}
+
+/* ---- once a second ---- */
+const save=(k,v)=>put(k,v).catch(()=>{});
+function tick(){
+  const now=new Date(),s=S(),hit=all('alarm').map(a=>[a,due(a,+now)]).find(x=>x[1]);
+  if(hit){
+    if(ringing!==hit[0].id){ringing=hit[0].id;ringFrom=+now;setup=false;forced=false;shell('volume',s.volume);wakeSound();
+      if(hit[0].time<'12:00')save('morning',{date:ymd(now),until:+now+s.morning*6e4})}
+    $('rlabel').textContent=hit[0].label||'Good morning';
+    if(+now-beepAt>1400){beepAt=+now;beep(Math.min(1,.12+(now-ringFrom)/6e4))}
+  }else ringing=null;
+  const snoozing=all('alarm').some(a=>a.on&&a.snooze>+now),idle=+now-touched>6e4;
+  const m=ringing?'ring':setup?'setup':forced||idle&&(snoozing||!morningOn(now)&&asleep(now))?'night':'board';
+  if(m!==mode){mode=m;for(const i of['ring','setup','night'])$(i).hidden=i!==m;$('board').style.visibility=m==='board'?'':'hidden';
+    const f={ring:'b-stop',setup:'b-done',board:'b-night'}[m];if(f)$(f).focus();else document.activeElement?.blur()}
+  /* sunrise: black slowly warms before a wake-up alarm */
+  let bg='#000000';const n=soonest(now);
+  if(m==='night'&&n&&!n[0].snooze&&n[0].time<'12:00'&&s.sunrise){const p=1-(n[1]-now)/(s.sunrise*6e4);if(p>0){bg=mix('#000000','#f7f3ec',p*p);$('night').style.color=p<.62?mix('#5a5a5a','#ffffff',Math.min(1,p*1.6)):'#1d1f22'}else $('night').style.color=''}else $('night').style.color='';
+  $('night').style.background=bg;
+  /* after the morning the TV may sleep until evening */
+  const keep=!!ringing||snoozing||m!=='board'||now.getHours()>=17||morningOn(now)||asleep(now)||!!n&&n[1]-now<72e5;
+  if(keep!==kept){kept=keep;shell('keepOn',keep)}
+  draw();refreshAll();
+}
+async function wakeSound(){try{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();await ctx.resume()}catch{}}
+function beep(v){
+  if(ctx?.state!=='running')return;
+  [0,.2,.4].forEach((o,i)=>{const t=ctx.currentTime+o,x=ctx.createOscillator(),g=ctx.createGain();x.type='triangle';x.frequency.value=[523,659,784][i];
+    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.75*v,t+.03);g.gain.exponentialRampToValueAtTime(.0001,t+.55);x.connect(g);g.connect(ctx.destination);x.start(t);x.stop(t+.6)});
+}
+function finish(snooze){
+  const a=DB.data['alarm/'+ringing],now=new Date();
+  if(a){const o={...a,snooze:snooze?+now+SNOOZE:0};for(const n of[-1,0]){const d=plus(now,n);if(runsOn(a,d)&&at(d,a.time)<=now)o.ack=ymd(d)+a.time}
+    if(!snooze&&!a.days?.length)o.on=false;save('alarm/'+a.id,o)}
+  if(snooze)forced=true;ringing=null;touched=+now;
+  if(!snooze&&a&&a.time<'12:00')save('morning',{date:ymd(now),until:+now+S().morning*6e4});
+  tick();
+}
+const wake=()=>{forced=false;touched=Date.now();tick()};
+async function openSetup(){
+  setup=true;tick();let u='';try{u=(await(await api('info')).json()).url}catch{}
+  if(!u){$('qr').innerHTML='';$('setup-text').textContent='The TV is not on Wi-Fi. Connect it in Settings, then open this again.';return}
+  const q=qrcode(0,'M');q.addData(u);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true});
+  $('setup-text').textContent='Point your phone camera at the code. Your phone must be on the same Wi-Fi as this TV. Save the page to your Home Screen to get back to it.';
+}
+$('b-setup').onclick=openSetup;$('b-done').onclick=()=>{setup=false;wake()};
+$('b-night').onclick=()=>{forced=true;tick()};
+$('b-test').onclick=async()=>{shell('volume',S().volume);await wakeSound();beep(1)};
+$('b-stop').onclick=()=>finish(false);$('b-snooze').onclick=()=>finish(true);
+$('tasks').onclick=e=>{const b=e.target.closest('button');if(!b)return;const t=DB.data['task/'+b.dataset.id],d=ymd(new Date());save('task/'+t.id,{...t,done:t.done===d?null:d});draw()};
+window.appBack=()=>{if(ringing)finish(false);else if(setup){setup=false;wake()}else if(mode==='night')wake();else return false;return true};
+addEventListener('keydown',e=>{
+  if(mode==='night'){e.preventDefault();wake();return}
+  touched=Date.now();const v={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];if(!v)return;e.preventDefault();
+  const el=document.activeElement,l=[...(mode==='board'?$('board'):$(mode)).querySelectorAll('button')];
+  if(!l.includes(el)){l[0]?.focus();return}
+  const r=el.getBoundingClientRect();let best=null,bs=1/0;
+  for(const x of l){if(x===el)continue;const q=x.getBoundingClientRect(),f=v[0]>0?q.left-r.right:v[0]<0?r.left-q.right:v[1]>0?q.top-r.bottom:r.top-q.bottom;
+    const o=v[1]?Math.max(0,q.left-r.right,r.left-q.right):Math.max(0,q.top-r.bottom,r.top-q.bottom),k=f+(o?2000+o*2:0);if(f>-6&&k<bs){bs=k;best=x}}
+  best?.focus();
+});
+(async()=>{
+  try{await pull()}catch{}
+  wakeSound();setInterval(tick,1000);setInterval(()=>pull().then(c=>c&&tick()).catch(()=>{}),2000);
+  if(!all('alarm').length&&!S().place)openSetup();else tick();
+})();
+}
+</script></body></html>
